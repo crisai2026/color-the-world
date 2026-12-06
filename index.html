@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color the World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+/* VOICE  playful toy-box puzzle for kids: bright, chunky, friendly
+   IDEA   a wooden pegboard toy with snap-in plastic flag pieces
+   PICTURE the flag board itself, big, framed in wood with peg holes
+   COLOUR sky-blue world, warm wood, primary plastic pieces, royal-blue ribbon, gold stars
+   TYPE   Lilita One for logo + buttons, Fredoka for everything else
+   LAYOUT phone column: HUD, board, ribbon, tray, controls, guess bar */
+:root{color-scheme:light;--disp:'Lilita One',Fredoka,system-ui,sans-serif;--sky1:#8AD8FF;--sky2:#3FA4F2;--woodD:#A97C45;--ink:#1B2A4A;--blue:#2457D6;--blueD:#173C9E;--purple:#9B5DE5;--purpleD:#6D3BB5;--orange:#FFA41B;--orangeD:#D47700;--green:#2DC653;--greenD:#1C9439;--gold:#FFC93C}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{min-height:100dvh;background:radial-gradient(circle at 10% 14%,#ffffff38 0 46px,transparent 47px),radial-gradient(circle at 92% 8%,#ffffff2a 0 30px,transparent 31px),radial-gradient(circle at 86% 62%,#ffffff22 0 54px,transparent 55px),radial-gradient(circle at 6% 80%,#ffffff26 0 24px,transparent 25px),linear-gradient(180deg,var(--sky1),var(--sky2));background-attachment:fixed;color:var(--ink);font:500 16px/1.4 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.disp{font-family:var(--disp);font-weight:400}
+#app{max-width:470px;margin:0 auto;padding:12px 14px 20px;min-height:100dvh}
+.screen{display:none}.screen.on{display:flex;flex-direction:column}
+.btn{font-family:var(--disp);font-size:21px;min-height:50px;padding:10px 22px;border-radius:16px;color:#fff;background:var(--c,var(--blue));box-shadow:0 5px 0 var(--d,var(--blueD)),0 9px 14px #0002;text-shadow:0 2px 0 #0003;transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 var(--d,var(--blueD))}
+.btn:disabled{opacity:.5;cursor:default}
+.go{--c:var(--green);--d:var(--greenD)}.pu{--c:var(--purple);--d:var(--purpleD)}.or{--c:var(--orange);--d:var(--orangeD)}
+.ghost{--c:#fff;--d:#c3d2ea;color:var(--blue);text-shadow:none}
+.stars{display:flex;gap:2px}.stars svg{width:30px;height:30px}
+.stars .on{fill:var(--gold);stroke:#DB9300;stroke-width:1.4}.stars .off{fill:#A9C3E6;stroke:#86A4CC;stroke-width:1.4}
+.stars.big{justify-content:center}.stars.big svg{width:50px;height:50px}.stars.sm svg{width:14px;height:14px}
+.flat{display:block;border-radius:5px}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes pop{0%{transform:scale(1.28);opacity:.3}100%{transform:none;opacity:1}}
+@keyframes drop{0%{transform:translateY(-46px);opacity:0}70%{transform:translateY(3px);opacity:1}100%{transform:none}}
+@keyframes pulse{50%{transform:scale(1.035)}}
+@keyframes rise{from{transform:translateY(24px) scale(.96);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="bevel" x="-15%" y="-15%" width="130%" height="140%">
+<feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="b"/>
+<feSpecularLighting in="b" surfaceScale="3" specularConstant=".7" specularExponent="40" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="45"/></feSpecularLighting>
+<feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+<feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="lit"/>
+<feDropShadow in="lit" dx="0" dy="1.8" stdDeviation="1.2" flood-color="#5a3d12" flood-opacity=".35"/>
+</filter></defs></svg>
+
+<div id="app">
+
+<style>
+.logo{text-align:center;font-size:clamp(66px,21vw,100px);line-height:.88;margin:26px 0 18px;transform:rotate(-2deg)}
+.logo span{display:block;text-shadow:4px 0 #fff,-4px 0 #fff,0 4px #fff,0 -4px #fff,3px 3px #fff,-3px 3px #fff,3px -3px #fff,-3px -3px #fff,0 10px 0 #123a8f,0 14px 16px #0003}
+.logo .a{color:#FFB703}.logo .b{color:var(--blue)}.logo .c{color:#E63946;font-size:.42em;line-height:1;margin:2px 0 4px}
+.board{background:radial-gradient(circle,#B4864D 0 2.3px,transparent 2.9px) 0 0/18px 18px,linear-gradient(#F6E3BE,#EACD98);border-radius:22px;padding:20px;box-shadow:0 6px 0 var(--woodD),0 14px 26px #0003,inset 0 2px 0 #fff9}
+.plate{background:#FBF3E2;border-radius:10px;box-shadow:inset 0 2px 7px #0002;padding:6px}
+.board svg{display:block;width:100%;height:auto;max-height:36vh}
+.demo .pc{animation:drop .55s var(--d) both}
+.tstack{display:flex;flex-direction:column;gap:14px;margin:26px 0 12px}
+.tnote{text-align:center;color:#fff;font-size:17px;text-shadow:0 1px 2px #0003;text-wrap:balance;margin:10px 0 0}
+.tnote b{font-weight:700}
+</style>
+<section id="title" class="screen on">
+  <h1 class="logo disp"><span class="a">COLOR</span><span class="c">the</span><span class="b">WORLD</span></h1>
+  <div class="board"><div class="plate demo" id="demo"></div></div>
+  <div class="tstack">
+    <button class="btn go" id="playBtn">Play</button>
+    <button class="btn ghost" id="levelsBtn">Levels</button>
+  </div>
+  <p class="tnote" id="tProgress"></p>
+  <p class="tnote">Drag the colored pieces onto the flag. When it's complete, <b>guess the country!</b></p>
+</section>
+
+<style>
+.mlist{display:flex;flex-direction:column;gap:16px}
+.mode{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border-radius:20px;padding:14px 16px 14px 14px;box-shadow:0 6px 0 var(--d),0 12px 20px #0002;border-left:12px solid var(--c);min-height:110px;transition:transform .08s}
+.mode:active{transform:translateY(3px)}
+.m-easy{--c:var(--green);--d:var(--greenD)}.m-medium{--c:var(--orange);--d:var(--orangeD)}.m-expert{--c:var(--purple);--d:var(--purpleD)}
+.micons{display:grid;grid-template-columns:repeat(3,34px);gap:2px;flex:none;background:#FBF1DC;border-radius:12px;padding:8px 6px;box-shadow:inset 0 2px 5px #0002}
+.micons svg{width:34px;height:24px}
+.mtxt{display:flex;flex-direction:column;gap:2px}
+.mname{font-size:30px;line-height:1;color:var(--c);text-shadow:0 2px 0 var(--d)}
+.mblurb{font-weight:600;color:var(--ink)}
+.mprog{display:flex;align-items:center;gap:4px;color:#5a6b8c;font-size:15px}
+.mprog svg{width:16px;height:16px;fill:var(--gold);stroke:#DB9300;stroke-width:1.4}
+</style>
+<section id="modes" class="screen">
+  <div class="lhead">
+    <button class="btn pu cbtn" id="modesBack" aria-label="Back"><span data-icon="back"></span></button>
+    <h2 class="disp">Choose a mode</h2>
+    <div class="pill coin"><span data-icon="coin"></span><span id="mdCoins">0</span></div>
+  </div>
+  <div class="mlist" id="modeCards"></div>
+</section>
+
+<style>
+.lhead{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.lhead h2{flex:1;margin:0;color:#fff;font-size:clamp(26px,8vw,34px);line-height:1.05;text-shadow:0 3px 0 #123a8f}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:12px}
+.lv{background:#fff;border-radius:16px;padding:8px 4px 6px;box-shadow:0 4px 0 #c3d2ea;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:100px}
+.lv .num{font-family:var(--disp);font-size:20px;color:var(--blue);line-height:1}
+.lv .lf{height:36px;display:grid;place-items:center}.lv .lf svg.flat{max-width:54px;max-height:36px;width:auto;height:36px}
+.lv i{display:grid;place-items:center;width:52px;height:34px;border-radius:5px;background:#E3E7ED;font-style:normal;font-family:var(--disp);color:#9aa6b8;font-size:20px}
+.lv .lock{width:22px;height:22px;fill:#9aa6b8}
+.lv.locked{background:#ffffff7a;box-shadow:none;cursor:default}
+.lv.locked .num{color:#6c86b0}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab{flex:1;min-height:46px;border-radius:14px;background:#ffffff8a;color:var(--blueD);font-family:var(--disp);font-size:19px}
+.tab.on{background:#fff;color:var(--blue);box-shadow:0 4px 0 #c3d2ea}
+</style>
+<section id="levels" class="screen">
+  <div class="lhead">
+    <button class="btn pu cbtn" id="backBtn" aria-label="Back"><span data-icon="back"></span></button>
+    <h2 class="disp">Levels</h2>
+    <div class="pill coin"><span data-icon="coin"></span><span id="lvCoins">0</span></div>
+  </div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<style>
+.hud{display:flex;align-items:center;gap:10px}
+.pill{background:#173C9Ed0;color:#fff;border-radius:14px;padding:6px 12px;font-size:17px;white-space:nowrap;display:flex;align-items:center;gap:6px;box-shadow:inset 0 -3px 0 #0002;min-height:40px}
+.pill svg{width:22px;height:22px}
+.prog{flex:1;position:relative;height:18px;background:#fff;border-radius:10px;box-shadow:inset 0 2px 3px #0003}
+#progFill{height:100%;width:0;border-radius:10px;background:linear-gradient(#6EE38A,#22B04A);transition:width .3s}
+.pstar{position:absolute;right:-10px;top:50%;width:34px;height:34px;transform:translateY(-50%);fill:var(--gold);stroke:#DB9300;stroke-width:1.4}
+.row2{display:flex;align-items:center;justify-content:space-between;margin:12px 0 10px;min-height:58px}
+.tools{display:flex;align-items:center;gap:8px}
+.htag{background:#6D3BB5;color:#fff;font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px;box-shadow:0 3px 0 #4a2580;white-space:nowrap}
+.bubble{position:relative;background:#fff;border-radius:12px;padding:6px;box-shadow:0 4px 10px #0002}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+.bubble svg{width:76px;height:auto;max-height:52px}
+.round{width:44px;height:44px;border-radius:50%;background:#fff;color:var(--blue);font-family:var(--disp);font-size:22px;box-shadow:0 4px 0 #c3d2ea;display:grid;place-items:center}
+.round svg{width:24px;height:24px;fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linecap:round}
+.round.off .wave{display:none}.round:not(.off) .mute{display:none}
+#flag svg{touch-action:none}
+.slot{fill:#E3E7ED;stroke:#BFC7D2;stroke-width:1.4;transform-box:fill-box;transform-origin:center}
+.slot.hov{stroke:var(--gold);stroke-width:3.6;fill:#F3F6FA}
+.slot.bad{stroke:#E5383B;stroke-width:3.6;animation:shake .32s}
+.pc{stroke:#0002;stroke-width:.8;transform-box:fill-box;transform-origin:center}
+.pc.pop{animation:pop .3s ease-out}
+#flag.done svg{animation:pulse .6s ease-out 2}
+.ribbon{margin:18px -6px 14px;background:linear-gradient(var(--blue),var(--blueD));color:#fff;font-family:var(--disp);font-size:clamp(18px,5.4vw,23px);line-height:1.15;text-align:center;padding:11px 16px;border-radius:12px;transform:rotate(-1.2deg);box-shadow:0 5px 0 #0f2a72,0 10px 18px #0003;text-wrap:balance}
+.tray{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;padding:13px 10px;background:linear-gradient(#EBCF9C,#DDBA80);border-radius:18px;box-shadow:inset 0 3px 8px #0003,0 4px 0 var(--woodD);min-height:86px}
+.tile{position:relative;width:70px;height:56px;border-radius:12px;background:#FBF1DC;box-shadow:0 3px 0 #c9a46c;touch-action:none;display:grid;place-items:center;padding:3px;transition:transform .12s,opacity .2s}
+.tile svg{width:62px;height:43px;pointer-events:none}
+.tile.sel{outline:3px solid var(--gold);transform:translateY(-4px);box-shadow:0 7px 0 #c9a46c}
+.tile.empty{opacity:.28;pointer-events:none}
+.tile b{position:absolute;top:-7px;right:-7px;background:var(--blue);color:#fff;font-size:13px;line-height:1.3;border-radius:10px;padding:1px 6px;box-shadow:0 2px 0 var(--blueD)}
+.tile.nudge{animation:shake .3s}
+.trayDone{color:#7a5526;font-weight:600;align-self:center}
+.dragGhost{position:fixed;left:0;top:0;width:84px;height:58px;pointer-events:none;z-index:50;filter:drop-shadow(0 8px 8px #0004);will-change:transform}
+.dragGhost svg{width:100%;height:100%}
+.controls{display:flex;justify-content:space-between;align-items:center;margin:18px 0 14px;gap:10px}
+.grp{display:flex;gap:10px}
+.cbtn{width:58px;padding:0;display:grid;place-items:center;position:relative}
+.cbtn.wide{width:84px}
+.cbtn svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 0 #0003)}
+.cbtn svg.solid{fill:#fff;stroke:none}
+.cost{position:absolute;top:-9px;right:-9px;background:#fff;color:var(--orangeD);font-family:Fredoka,system-ui,sans-serif;font-weight:700;font-size:13px;border-radius:10px;padding:1px 6px;text-shadow:none;box-shadow:0 2px 0 #0002}
+.guess{width:100%;font-family:var(--disp);font-size:23px;color:#fff;background:linear-gradient(var(--blue),var(--blueD));padding:14px;border-radius:18px;box-shadow:0 5px 0 #0f2a72;display:flex;gap:10px;justify-content:center;align-items:center;min-height:58px}
+.guess svg{width:22px;height:22px;fill:#fff}
+.guess:disabled{background:#86A6DC;box-shadow:0 5px 0 #6181ba;cursor:default}
+.guess:not(:disabled) .lk{display:none}
+.guess.ready{animation:pulse 1.1s infinite}
+</style>
+<section id="game" class="screen">
+  <header class="hud">
+    <button id="lvlBtn" class="pill disp" aria-label="Open level list">Level 1</button>
+    <div class="prog" aria-hidden="true"><div id="progFill"></div><span data-icon="starP"></span></div>
+    <div class="pill coin"><span data-icon="coin"></span><span id="coins">0</span></div>
+  </header>
+  <div class="row2">
+    <div id="stars" class="stars" aria-label="Stars"></div>
+    <div class="tools">
+      <span id="histTag" class="htag" hidden>Historical flag</span>
+      <button id="helpBtn" class="round" aria-label="How to play">?</button>
+      <button id="soundBtn" class="round" aria-label="Sound on or off"><span data-icon="sound"></span></button>
+    </div>
+  </div>
+  <div class="board"><div class="plate"><div id="flag"></div></div></div>
+  <div id="ribbon" class="ribbon">Place the colors to complete the flag!</div>
+  <div id="tray" class="tray" aria-label="Pieces"></div>
+  <div class="controls">
+    <div class="grp">
+      <button id="undoBtn" class="btn pu cbtn" aria-label="Undo"><span data-icon="undo"></span></button>
+      <button id="redoBtn" class="btn pu cbtn" aria-label="Redo"><span data-icon="redo"></span></button>
+    </div>
+    <div class="grp">
+      <button id="hintBtn" class="btn or cbtn" aria-label="Hint"><span data-icon="bulb"></span><span class="cost" id="hintCost">10</span></button>
+      <button id="skipBtn" class="btn go cbtn wide" aria-label="Skip level"><span data-icon="skip"></span></button>
+    </div>
+  </div>
+  <button id="guessBtn" class="guess" disabled><span class="lk" data-icon="lock"></span>Guess the country!</button>
+</section>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;background:#0b2a5599;display:none;place-items:center;padding:20px;z-index:40}
+.modal.on{display:grid}
+.card{background:#fff;border-radius:24px;padding:22px 20px;width:min(400px,100%);text-align:center;box-shadow:0 8px 0 #c3d2ea,0 20px 40px #0004;animation:rise .3s ease-out}
+.card h2{font-family:var(--disp);font-weight:400;font-size:32px;line-height:1.05;margin:2px 0 14px;color:var(--blue);text-wrap:balance}
+.card p{margin:8px 0}
+.card .sub{color:#5a6b8c;font-weight:600}
+.gflag svg{width:170px;height:auto;margin:0 auto 12px;box-shadow:0 4px 10px #0003}
+.card{max-height:calc(100dvh - 40px);overflow-y:auto}
+.gflag.small svg{width:130px;margin-bottom:8px}
+.winrow{display:flex;justify-content:center;align-items:center;gap:14px}.winrow .gain{margin:0}
+.facts{text-align:left;background:#F1F6FD;border-radius:16px;padding:4px 14px 12px;margin:12px 0 2px;user-select:text;-webkit-user-select:text}
+.facts h3{font-family:var(--disp);font-weight:400;font-size:17px;color:var(--blue);margin:10px 0 1px}
+.facts p{margin:0;font-size:15px;line-height:1.4}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.opt{background:#EEF3FB;border-radius:14px;padding:10px 8px;min-height:58px;font-weight:600;font-size:16px;line-height:1.15;box-shadow:0 4px 0 #c3d2ea}
+.opt.yes{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--greenD)}
+.opt.no{background:#FFD9D9;color:#a3122a;animation:shake .3s;opacity:.75}
+.gain{display:flex;justify-content:center;align-items:center;gap:6px;font-size:20px;font-weight:700;color:var(--orangeD)}
+.gain svg{width:26px;height:26px}
+.mrow{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.how{text-align:left;padding-left:22px;margin:0;line-height:1.5}.how li{margin:6px 0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,40px);background:#fff;color:var(--ink);font-weight:600;padding:10px 18px;border-radius:999px;box-shadow:0 6px 18px #0003;opacity:0;transition:.25s;z-index:70;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translate(var(--x),105vh) rotate(var(--r))}}
+</style>
+<div id="modal" class="modal" role="dialog" aria-modal="true"><div class="card" id="card"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+/* ================= CONFIG: every tweakable number lives here ================= */
+const CONFIG = {
+  startCoins: 30,            // coins on a brand-new save
+  hintCost: 10,              // coins per hint (places one piece)
+  coinsPerStar: 10,          // reward per star when a level is won
+  wrongGuessStarLoss: 1,     // stars lost per wrong country guess
+  guessOptions: 4,           // answer buttons in the quiz
+  pieceGap: 1.2,             // seam between pieces on the board
+  touchLift: 46,             // on touch, held piece floats this far above the finger
+  // Modes. prefill = share of pieces already on the board [first level, last level]
+  //        decoys = wrong pieces mixed into the tray [first, last]
+  //        counts = show "×3" badges on tray tiles · dropsPerStar = bad drops that cost 1 star
+  modes: {
+    easy:   {label:'Easy',   blurb:'Simple stripes and circles',          prefill:[.7, .3], decoys:[0, 0], counts:true,  dropsPerStar:3},
+    medium: {label:'Medium', blurb:'Stars, crosses and triangles',        prefill:[.4, 0],  decoys:[0, 3], counts:true,  dropsPerStar:3},
+    expert: {label:'Expert', blurb:'The hardest flags, plus historical ones', prefill:[0, 0], decoys:[4, 8], counts:false, dropsPerStar:2}
+  }
+};
+const COLORS = {red:'#D7263D', white:'#FFFFFF', blue:'#1E4FB8', sky:'#6CB4EE', green:'#1C9A4C', yellow:'#FFCC1F', black:'#22222A', orange:'#FF8A1F'};
+const KIND_LABEL = {barH:'stripe', barV:'upright stripe', block:'block', circle:'circle', star:'star', tri:'triangle', quad:'diamond'};
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = (a, r) => a[Math.floor(r() * a.length)];
+function starPts(cx, cy, r){ const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .4 : r; p.push((cx + q * Math.cos(a)).toFixed(1) + ',' + (cy + q * Math.sin(a)).toFixed(1)); } return p.join(' '); }
+
+/* ================= flag data ================= */
+const R = (x, y, w, h, c) => ({t:'rect', x, y, w, h, c});
+const BG = (c, w = 300, h = 200) => ({t:'rect', x:0, y:0, w, h, c, k:'block'});
+const C = (cx, cy, r, c) => ({t:'circle', cx, cy, r, c});
+const S = (cx, cy, r, c) => ({t:'star', cx, cy, r, c});
+const P = (pts, c) => ({t:'poly', pts, c});
+function stripes(dir, cols, w = 300, h = 200, wt){ wt = wt || cols.map(() => 1); const tot = wt.reduce((a, b) => a + b, 0); let o = 0; return cols.map((c, i) => { const L = (dir === 'h' ? h : w) * wt[i] / tot; const r = dir === 'h' ? R(0, o, w, L, c) : R(o, 0, L, h, c); o += L; return r; }); }
+const Hs = (c, w, h, wt) => stripes('h', c, w, h, wt), Vs = (c, w, h, wt) => stripes('v', c, w, h, wt);
+const F = (name, regions, w = 300, h = 200) => ({name, regions, w, h});
+const alt = (n, a, b) => Array.from({length:n}, (_, i) => i % 2 ? b : a);
+
+const FLAGS = [
+  F('France', Vs(['blue','white','red'])),
+  F('Italy', Vs(['green','white','red'])),
+  F('Germany', Hs(['black','red','yellow'])),
+  F('Japan', [BG('white'), C(150,100,60,'red')]),
+  F('Ukraine', Hs(['blue','yellow'])),
+  F('Ireland', Vs(['green','white','orange'])),
+  F('Russia', Hs(['white','blue','red'])),
+  F('Netherlands', Hs(['red','white','blue'])),
+  F('Belgium', Vs(['black','yellow','red'])),
+  F('Austria', Hs(['red','white','red'])),
+  F('Bangladesh', [BG('green'), C(135,100,60,'red')]),
+  F('Poland', Hs(['white','red'],320), 320),
+  F('Nigeria', Vs(['green','white','green'])),
+  F('Peru', Vs(['red','white','red'])),
+  F('Colombia', Hs(['yellow','blue','red'],300,200,[2,1,1])),
+  F('Chile', [R(0,0,100,100,'blue'), R(100,0,200,100,'white'), R(0,100,300,100,'red'), S(50,50,30,'white')]),
+  F('Hungary', Hs(['red','white','green'])),
+  F('Côte d’Ivoire', Vs(['orange','white','green'])),
+  F('Vietnam', [BG('red'), S(150,100,62,'yellow')]),
+  F('Sweden', [BG('blue',320), R(0,80,320,40,'yellow'), R(100,0,40,200,'yellow')], 320),
+  F('Switzerland', [BG('red',200), R(38,81,124,38,'white'), R(81,38,38,124,'white')], 200),
+  F('Estonia', Hs(['blue','black','white'])),
+  F('Romania', Vs(['blue','yellow','red'])),
+  F('Somalia', [BG('sky'), S(150,100,48,'white')]),
+  F('Thailand', Hs(['red','white','blue','white','red'],300,200,[1,1,2,1,1])),
+  F('Argentina', [...Hs(['sky','white','sky']), C(150,100,22,'yellow')]),
+  F('Ghana', [...Hs(['red','yellow','green']), S(150,100,32,'black')]),
+  F('Denmark', [BG('red',264), R(0,86,264,28,'white'), R(86,0,28,200,'white')], 264),
+  F('Czechia', [R(0,0,300,100,'white'), R(0,100,300,100,'red'), P([[0,0],[150,100],[0,200]],'blue')]),
+  F('Laos', [...Hs(['red','blue','red'],300,200,[1,2,1]), C(150,100,40,'white')]),
+  F('Brazil', [BG('green',280), P([[20,100],[140,18],[260,100],[140,182]],'yellow'), C(140,100,48,'blue')], 280),
+  F('Finland', [BG('white',327), R(0,73,327,54,'blue'), R(91,0,54,200,'blue')], 327),
+  F('Panama', [R(0,0,150,100,'white'), R(150,0,150,100,'red'), R(0,100,150,100,'blue'), R(150,100,150,100,'white'), S(75,50,26,'blue'), S(225,150,26,'red')]),
+  F('Republic of the Congo', [BG('yellow'), P([[0,0],[200,0],[0,200]],'green'), P([[300,0],[300,200],[100,200]],'red')]),
+  F('Cuba', [...Hs(alt(5,'blue','white')), P([[0,0],[173,100],[0,200]],'red'), S(58,100,26,'white')]),
+  F('Kuwait', [...Hs(['green','white','red'],400), P([[0,0],[100,67],[100,133],[0,200]],'black')], 400),
+  F('United Arab Emirates', [R(0,0,100,200,'red'), R(100,0,300,66.7,'green'), R(100,66.7,300,66.6,'white'), R(100,133.3,300,66.7,'black')], 400),
+  F('Jamaica', [BG('yellow',400), P([[40,0],[360,0],[200,80]],'green'), P([[40,200],[360,200],[200,120]],'green'), P([[0,20],[0,180],[160,100]],'black'), P([[400,20],[400,180],[240,100]],'black')], 400),
+  F('Türkiye', [BG('red'), C(112,100,50,'white'), C(125,100,40,'red'), S(180,100,22,'white')]),
+  F('Greece', [...Hs(alt(9,'blue','white')), R(0,0,111.1,111.1,'blue'), R(0,44.4,111.1,22.2,'white'), R(44.4,0,22.2,111.1,'white')]),
+  F('Norway', [BG('red',275), R(0,75,275,50,'white'), R(75,0,50,200,'white'), R(0,87.5,275,25,'blue'), R(87.5,0,25,200,'blue')], 275),
+  F('Iceland', [BG('blue',278), R(0,77.8,278,44.4,'white'), R(77.8,0,44.4,200,'white'), R(0,88.9,278,22.2,'red'), R(88.9,0,22.2,200,'red')], 278),
+  F('Philippines', [R(0,0,300,100,'blue'), R(0,100,300,100,'red'), P([[0,0],[173,100],[0,200]],'white'), C(60,100,20,'yellow'), S(18,24,12,'yellow'), S(18,176,12,'yellow'), S(142,100,12,'yellow')]),
+  F('United States', [...Hs(alt(13,'red','white'),380), {...R(0,0,152,107.7,'blue'), deco:'us'}], 380)
+];
+
+/* Historical flags (Expert). None tied to hate or oppression. */
+const Hf = (name, years, regions, w, h) => ({...F(name, regions, w, h), years, historical: true});
+const HIST = [
+  Hf('Republic of Texas', '1839–1845', [R(0,0,100,200,'blue'), S(50,100,30,'white'), R(100,0,200,100,'white'), R(100,100,200,100,'red')]),
+  Hf('Russian Empire', '1858–1883', Hs(['black','yellow','white'])),
+  Hf('Papal States', '1808–1870', Vs(['yellow','white']).map(r => ({...r, k:'barV'}))),
+  Hf('Kingdom of Hejaz', '1917–1920', [...Hs(['black','green','white'],400), P([[0,0],[140,100],[0,200]],'red')], 400),
+  Hf('Burma', '1948–1974', [BG('red'), R(0,0,150,100,'blue'), S(75,50,22,'white'), ...[0,1,2,3,4].map(k => { const a = -Math.PI / 2 + k * 2 * Math.PI / 5; return S(+(75 + 36 * Math.cos(a)).toFixed(1), +(50 + 36 * Math.sin(a)).toFixed(1), 9, 'white'); })]),
+  Hf('Kingdom of Libya', '1951–1969', [...Hs(['red','black','green'],300,150,[1,2,1]), C(142,75,24,'white'), C(150,75,20,'black'), S(178,75,10,'white')], 300, 150),
+  Hf('Tanganyika', '1961–1964', Hs(['green','yellow','black','yellow','green'],300,200,[5,1,4,1,5])),
+  Hf('Upper Volta', '1959–1984', Hs(['black','white','red']))
+];
+const ALL_FLAGS = [...FLAGS, ...HIST];
+const BY_NAME = Object.fromEntries(ALL_FLAGS.map(f => [f.name, f]));
+const MODE_FLAGS = {
+  easy: ['France','Italy','Germany','Japan','Ukraine','Ireland','Russia','Netherlands','Belgium','Austria','Bangladesh','Poland','Nigeria','Peru','Hungary'],
+  medium: ['Colombia','Chile','Côte d’Ivoire','Vietnam','Sweden','Switzerland','Estonia','Romania','Somalia','Thailand','Argentina','Ghana','Denmark','Czechia','Laos'],
+  expert: ['Brazil','Republic of Texas','Finland','Panama','Russian Empire','Republic of the Congo','Cuba','Papal States','Kuwait','United Arab Emirates','Upper Volta','Jamaica','Türkiye','Kingdom of Hejaz','Greece','Tanganyika','Norway','Kingdom of Libya','Iceland','Burma','Philippines','United States']
+};
+const MODE_LIST = Object.fromEntries(Object.entries(MODE_FLAGS).map(([m, names]) => [m, names.map(n => BY_NAME[n])]));
+const MODE_ICONS = {easy:[['barH','red'],['circle','red'],['barV','blue']], medium:[['star','yellow'],['barV','white'],['tri','blue']], expert:[['quad','yellow'],['star','white'],['tri','red']]};
+/* Flag facts shown after a correct guess: when = adopted/used, meaning = what it stands for, fact = fun fact */
+const FACTS = {
+  'France': ['Adopted in 1794', 'Blue and red are the old colors of Paris, and white was the color of the king. Together they stood for the French Revolution.', 'Navy flags were once made with stripes of different widths so they looked equal when flapping far away at sea.'],
+  'Italy': ['First used in 1797; today’s version since 1946', 'Inspired by the French flag. People often say green is hope, white is faith and red is love.', 'Italy has a special Flag Day on 7 January, the day the tricolor was born in 1797.'],
+  'Germany': ['Adopted in 1949', 'Black, red and gold were the colors of people fighting for a united, free Germany in the 1800s.', 'The colors are said to come from soldiers’ uniforms in 1813: black coats, red trim and gold buttons.'],
+  'Japan': ['Used for centuries; made official by law in 1999', 'The red disc is the sun. Japan’s name means “origin of the sun”, so it is called the Land of the Rising Sun.', 'In Japanese the flag is called Hinomaru, which means “circle of the sun”.'],
+  'Ukraine': ['Adopted in 1992', 'Blue sky above golden fields of wheat.', 'Ukraine celebrates National Flag Day every year on 23 August.'],
+  'Ireland': ['First flown in 1848; official since 1937', 'Green stands for the Irish Catholic tradition, orange for Irish Protestants, and white for peace between them.', 'The first one was a gift brought from France in 1848.'],
+  'Russia': ['First used around 1700; brought back in 1991', 'White, blue and red have been Russian colors for over 300 years.', 'One story says Tsar Peter the Great based it on the Dutch flag after visiting the Netherlands to learn shipbuilding.'],
+  'Netherlands': ['Made official in 1937', 'It began as orange, white and blue, the colors of the Prince of Orange, who led the Dutch fight for independence.', 'The orange stripe turned red over time. That’s why the Dutch still wear orange to cheer for their teams!'],
+  'Belgium': ['Adopted in 1831', 'The colors come from the old coat of arms of Brabant: a gold lion with red claws on black.', 'It is almost square. Its shape is 13 by 15, which is unusual for a flag.'],
+  'Austria': ['Adopted in 1918; brought back in 1945', 'Red-white-red is one of the oldest national symbols in the world, going back over 750 years.', 'Legend says a duke’s white coat was soaked red in battle, except for a white stripe where his belt had been.'],
+  'Bangladesh': ['Adopted in 1972', 'The red disc is the sun rising over Bengal and the blood of those who died for independence. Green is the lush land.', 'The red disc is a little toward the pole, so it looks centered when the flag waves.'],
+  'Poland': ['Adopted in 1919', 'White and red come from Poland’s coat of arms: a white eagle on a red shield.', 'Poland celebrates Flag Day on 2 May.'],
+  'Nigeria': ['Adopted in 1960', 'Green stands for the country’s forests and rich land. White stands for peace and unity.', 'It was designed by Michael Taiwo Akinkunmi, a 23-year-old student who won a competition.'],
+  'Peru': ['Adopted in 1825', 'Red and white have been Peru’s colors since independence.', 'Legend says General San Martín picked them after seeing flamingos with red wings and white chests.'],
+  'Hungary': ['Became the national flag in 1848', 'Red for strength, white for faithfulness and green for hope.', 'For many years the flag had a coat of arms in the middle. Today it is a plain tricolor.'],
+  'Colombia': ['Adopted in 1861', 'Yellow is the gold and riches of the land, blue is the two oceans Colombia touches, and red is the blood of independence heroes.', 'The yellow stripe is twice as tall. Venezuela and Ecuador have the same three colors, because all three were once one country.'],
+  'Chile': ['Adopted in 1817', 'Blue is the sky, white is the snow of the Andes, red is the blood of independence heroes, and the star is a guide to progress and honor.', 'Chileans call it La Estrella Solitaria, the Lone Star.'],
+  'Côte d’Ivoire': ['Adopted in 1959', 'Orange is the savanna of the north, white is peace and unity, and green is the forests of the south and hope.', 'It is the mirror image of Ireland’s flag: Ireland has green next to the pole, Côte d’Ivoire has orange.'],
+  'Vietnam': ['First raised in 1945; flag of the whole country since 1976', 'Red is the revolution. The five points of the star are workers, farmers, thinkers, young people and soldiers.', 'The flag is often called the “red flag with yellow star”.'],
+  'Sweden': ['Made official by law in 1906', 'Blue and gold come from Sweden’s coat of arms, which shows three gold crowns on blue.', 'Sweden’s National Day, 6 June, is also called Swedish Flag Day.'],
+  'Switzerland': ['Official since 1889', 'The white cross on red has stood for the Swiss for about 700 years.', 'It is square! Only Switzerland and Vatican City have square national flags. The Red Cross symbol is this flag with the colors swapped.'],
+  'Estonia': ['First used in 1884; brought back in 1990', 'Blue is the sky and loyalty, black is the soil and the hard past, and white is snow and hope.', 'It started as the flag of a students’ club in 1884.'],
+  'Romania': ['First used in 1848; today’s version since 1989', 'People often say blue is liberty, yellow is justice and red is brotherhood.', 'It is almost identical to the flag of Chad. Only the shade of blue is slightly different!'],
+  'Somalia': ['Adopted in 1954', 'The five points of the star stand for the five regions where Somali people live.', 'The light blue was inspired by the United Nations flag, because the UN helped Somalia become independent.'],
+  'Thailand': ['Adopted in 1917', 'Red is the nation, white is religion and blue is the king.', 'Before 1917 it showed a white elephant. One story says the king saw it hanging upside down and wanted a flag that looks the same either way.'],
+  'Argentina': ['First raised in 1812', 'Sky blue and white. The real flag also has a golden Sun of May with a face, a symbol of independence.', 'Argentina’s Flag Day is 20 June, honoring Manuel Belgrano, who created it.'],
+  'Ghana': ['Adopted in 1957', 'Red is the blood of those who fought for independence, gold is the land’s mineral wealth, green is the forests, and the black star is African freedom.', 'It was designed by Theodosia Okoh. Ghana’s football team is nicknamed the Black Stars after the star.'],
+  'Denmark': ['Said to date from 1219', 'The white cross is a Christian symbol. Its name, Dannebrog, means “Danish cloth”.', 'It is the oldest national flag still in use. A legend says it fell from the sky during a battle in 1219.'],
+  'Czechia': ['Adopted in 1920', 'White and red come from the arms of Bohemia. The blue triangle was added for other parts of the old country.', 'It was Czechoslovakia’s flag. When the country split in 1993, the Czechs kept it.'],
+  'Laos': ['Adopted in 1975', 'Red is the blood shed for freedom, blue is the Mekong River and prosperity, and the white circle is the full moon over the Mekong.', 'It is one of very few flags of communist countries with no star or hammer and sickle.'],
+  'Brazil': ['Adopted in 1889', 'Green and yellow come from the families of Brazil’s first emperor and empress. The blue globe shows the night sky over Rio de Janeiro on 15 November 1889.', 'The real flag has 27 stars, one for each state, and a white band with the motto “Order and Progress”.'],
+  'Finland': ['Adopted in 1918', 'Blue for Finland’s thousands of lakes and the sky, white for the snow of winter.', 'Finns call it Siniristilippu, the “blue cross flag”.'],
+  'Panama': ['First raised in 1903', 'Blue and red stand for the two old political parties, white for peace between them. The blue star is honesty and the red star is the law.', 'It was secretly sewn by María Ossa de Amador, wife of Panama’s first president.'],
+  'Republic of the Congo': ['Adopted in 1959; brought back in 1991', 'Green is often said to stand for the forests, yellow for friendship and red for the struggle for independence.', 'It was replaced by a different flag from 1970 to 1991, then brought back.'],
+  'Cuba': ['Designed in 1849; adopted in 1902', 'The blue stripes are the island’s three old regions, the red triangle is the blood of the fight for freedom, and the star is independence.', 'It was designed in New York City by Cubans dreaming of independence.'],
+  'Kuwait': ['Adopted in 1961', 'The colors come from an old Arabic poem: white for good deeds, black for battles, green for the land and red for the swords.', 'Many Arab flags use the same four colors. Kuwait’s black trapezoid at the pole makes it easy to tell apart.'],
+  'United Arab Emirates': ['Adopted in 1971', 'Red, green, white and black are colors shared by many Arab countries, standing for Arab unity.', 'It was designed by Abdullah Mohammed Al Maainah when he was just 19.'],
+  'Jamaica': ['Adopted in 1962', 'Black is the strength and creativity of the people, gold is the sunlight and natural riches, and green is the land and hope.', 'It is the only national flag with no red, white or blue.'],
+  'Türkiye': ['Its exact shape was set by law in 1936', 'The crescent moon and star have been symbols of the land for centuries.', 'A legend says the flag appeared when the moon and a star were reflected in a pool after a battle.'],
+  'Greece': ['Used since 1822; the only national flag since 1978', 'The cross stands for Greek Orthodox Christianity. Blue and white are the sea and the sky.', 'The 9 stripes match the 9 syllables of “Eleftheria i Thanatos”, which means “Freedom or Death”.'],
+  'Norway': ['Adopted in 1821', 'Red, white and blue honored countries seen as free, like France, the USA and Britain. The cross shows the link with Denmark and Sweden.', 'It is nicknamed “the mother of all flags”, because you can find the French, Dutch and other flags hidden inside it.'],
+  'Iceland': ['Approved in 1915', 'Blue is the mountains and sea, white is the ice and snow, and red is the fire of Iceland’s volcanoes.', 'Fire and ice, the two forces that shaped the island, are both in this flag.'],
+  'Philippines': ['First raised in 1898', 'Blue is peace, red is bravery, and the white triangle is equality. The sun’s 8 rays are the first 8 provinces that rose up, and the 3 stars are the island groups Luzon, Visayas and Mindanao.', 'In times of war, the flag is flown upside down, with red on top!'],
+  'United States': ['This 50-star version since 1960', 'The 13 stripes are the first 13 colonies and the 50 stars are the 50 states.', 'The 50-star design was a school project by 17-year-old Robert Heft. His teacher gave it a B minus!'],
+  'Republic of Texas': ['Used 1839–1845', 'Blue for loyalty, white for purity and red for bravery. The single star gave Texas its nickname: the Lone Star State.', 'Texas was its own country for almost 10 years. The flag is now the flag of the US state of Texas.'],
+  'Russian Empire': ['Used 1858–1883', 'Black, yellow and white came from the emperor’s coat of arms: a black eagle on gold.', 'In 1883 Russia switched to white, blue and red, the colors it uses again today.'],
+  'Papal States': ['Used 1808–1870', 'Yellow and white stand for the gold and silver keys of Saint Peter.', 'The Papal States were lands ruled by the Pope. Today’s Vatican City flag keeps the same colors and adds the crossed keys.'],
+  'Kingdom of Hejaz': ['Used 1917–1920', 'Black, green, white and red stand for great Arab dynasties of the past. It was the flag of the Arab Revolt.', 'Its colors inspired the flags of Jordan, Palestine, Kuwait, the UAE and Sudan.'],
+  'Burma': ['Used 1948–1974', 'The big star stands for the union of the country, and the five small stars for its main peoples.', 'Burma is now called Myanmar. Its flag changed again in 1974 and 2010.'],
+  'Kingdom of Libya': ['Used 1951–1969', 'Red for Fezzan, black (with the crescent and star) for Cyrenaica, and green for Tripolitania, the three regions that joined together.', 'Surprise: Libya brought this flag back in 2011, so it is Libya’s flag again today!'],
+  'Tanganyika': ['Used 1961–1964', 'Green is the land, black is the people, and the thin gold stripes are the mineral riches.', 'In 1964 Tanganyika joined with Zanzibar to become Tanzania, and the two flags were mixed into a new one.'],
+  'Upper Volta': ['Used 1959–1984', 'The three stripes stand for the three rivers of the country: the Black, White and Red Volta.', 'In 1984 the country got a new name, Burkina Faso, meaning “land of upright people”, and a new flag.']
+};
+const factHTML = f => { const x = FACTS[f.name]; return x ? `<div class="facts"><h3>When</h3><p>${esc(x[0])}</p><h3>What it means</h3><p>${esc(x[1])}</p><h3>Fun fact</h3><p>${esc(x[2])}</p></div>` : ''; };
+const label = f => f.years ? `${f.name} (${f.years})` : f.name;
+
+function kindOf(r){
+  if (r.k) return r.k;
+  if (r.t === 'rect') { const a = r.w / r.h; return a >= 1.6 ? 'barH' : a <= .625 ? 'barV' : 'block'; }
+  if (r.t === 'poly') return r.pts.length === 3 ? 'tri' : 'quad';
+  return r.t;
+}
+
+/* ================= drawing ================= */
+function shape(r, a, g = 0){
+  if (r.t === 'rect') return `<rect x="${r.x + g}" y="${r.y + g}" width="${Math.max(1, r.w - 2 * g)}" height="${Math.max(1, r.h - 2 * g)}" rx="${g ? 2.5 : 0}" ${a}/>`;
+  if (r.t === 'circle') return `<circle cx="${r.cx}" cy="${r.cy}" r="${r.r - g}" ${a}/>`;
+  if (r.t === 'star') return `<polygon points="${starPts(r.cx, r.cy, r.r - g)}" ${a}/>`;
+  return `<polygon points="${r.pts.map(p => p.join(',')).join(' ')}" stroke-linejoin="round" ${a}/>`;
+}
+let US_STARS = '';
+function deco(r){
+  if (r.deco !== 'us') return '';
+  if (!US_STARS) for (let j = 0; j < 9; j++) { const n = j % 2 ? 5 : 6; for (let k = 0; k < n; k++) { const x = r.x + (j % 2 ? 2 * k + 2 : 2 * k + 1) * r.w / 12, y = r.y + (j + 1) * r.h / 10; US_STARS += `<polygon points="${starPts(x, y, 4.4)}" fill="#fff"/>`; } }
+  return `<g pointer-events="none">${US_STARS}</g>`;
+}
+const flat = f => `<svg class="flat" viewBox="0 0 ${f.w} ${f.h}" aria-hidden="true">${f.regions.map(r => shape(r, `fill="${COLORS[r.c]}"`) + deco(r)).join('')}</svg>`;
+function boardSVG(f, placed, pop){
+  const g = CONFIG.pieceGap;
+  let s = `<svg viewBox="-4 -4 ${f.w + 8} ${f.h + 8}" role="img" aria-label="Flag board">`;
+  f.regions.forEach((r, i) => {
+    s += placed[i]
+      ? shape(r, `class="pc${i === pop ? ' pop' : ''}" fill="${COLORS[r.c]}" filter="url(#bevel)" style="--d:${(i * .28).toFixed(2)}s"`, g) + deco(r)
+      : shape(r, `class="slot" data-i="${i}"`, g);
+  });
+  return s + '</svg>';
+}
+const ICON_SHAPES = {barH:'<rect x="4" y="15" width="56" height="14" rx="3"/>', barV:'<rect x="25" y="3" width="14" height="38" rx="3"/>', block:'<rect x="11" y="6" width="42" height="32" rx="4"/>', circle:'<circle cx="32" cy="22" r="16"/>', star:`<polygon points="${starPts(32,23.5,19)}"/>`, tri:'<polygon points="12,4 54,22 12,40"/>', quad:'<polygon points="32,3 58,22 32,41 6,22"/>'};
+const pieceIcon = (k, c) => `<svg viewBox="0 0 64 44" aria-hidden="true"><g fill="${COLORS[c]}" filter="url(#bevel)" stroke="rgba(0,0,0,.14)" stroke-width="1">${ICON_SHAPES[k]}</g></svg>`;
+const STAR = cls => `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true"><polygon points="${starPts(12, 12.6, 11)}"/></svg>`;
+const starsHTML = n => [0, 1, 2].map(i => STAR(i < n ? 'on' : 'off')).join('');
+const ICONS = {
+  coin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#FFC93C" stroke="#DB9300" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#DB9300" stroke-width="2"/></svg>',
+  starP:`<svg class="pstar" viewBox="0 0 24 24"><polygon points="${starPts(12,12.6,11)}"/></svg>`,
+  undo:'<svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a5 5 0 0 1 0 10h-3"/></svg>',
+  redo:'<svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5"/><path d="M20 10H10a5 5 0 0 0 0 10h3"/></svg>',
+  bulb:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>',
+  skip:'<svg class="solid" viewBox="0 0 24 24"><path d="M3 5.5v13l8-6.5zM11 5.5v13l8-6.5z"/><rect x="19" y="5" width="2.6" height="14" rx="1.2"/></svg>',
+  back:'<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>',
+  lock:'<svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>',
+  sound:'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#2457D6"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="mute" d="m16 9 5 6m0-6-5 6"/></svg>'
+};
+document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = ICONS[el.dataset.icon]);
+
+/* ================= save ================= */
+const SAVE_KEY = 'flagcraft-v1';
+const save = {coins: CONFIG.startCoins, sound: true, lastMode: 'easy', progress: {}};
+try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) {}
+const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+for (const m in MODE_LIST) save.progress[m] = save.progress[m] || {unlocked: 1, best: {}};
+if (!MODE_LIST[save.lastMode]) save.lastMode = 'easy';
+if (save.best) {   // Step 1 save: levels were numbered over FLAGS; move each win into its mode by flag name
+  for (const [n, st] of Object.entries(save.best)) {
+    const f = FLAGS[n - 1];
+    for (const m in MODE_LIST) { const i = MODE_LIST[m].indexOf(f); if (i < 0) continue; const p = save.progress[m]; p.best[i + 1] = Math.max(p.best[i + 1] || 0, st); p.unlocked = Math.max(p.unlocked, Math.min(MODE_LIST[m].length, i + 2)); }
+  }
+  delete save.best; delete save.unlocked; persist();
+}
+
+/* ================= sound ================= */
+let ac = null;
+function tone(f, d = .12, type = 'sine', v = .14, when = 0){
+  if (!save.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+const SFX = {
+  pick: () => tone(660, .06, 'triangle', .1),
+  click: () => tone(440, .05, 'triangle', .08),
+  place: () => { tone(520, .07, 'square', .06); tone(880, .1, 'triangle', .1, .05); },
+  wrong: () => { tone(220, .16, 'sawtooth', .07); tone(150, .2, 'sawtooth', .06, .08); },
+  done: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', .12, i * .1))
+};
+
+/* ================= screens, modal, toast ================= */
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); closeModal(); window.scrollTo(0, 0); }
+function openModal(html){ $('#card').innerHTML = html; $('#modal').classList.add('on'); }
+function closeModal(){ $('#modal').classList.remove('on'); }
+let toastT;
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1900); }
+function confetti(){
+  const box = document.createElement('div'); box.className = 'confetti';
+  const cs = Object.values(COLORS);
+  for (let i = 0; i < 44; i++) { const p = document.createElement('i'); p.style.cssText = `left:${Math.random() * 100}%;background:${cs[i % cs.length]};animation-delay:${(Math.random() * .3).toFixed(2)}s;--x:${((Math.random() - .5) * 160).toFixed(0)}px;--r:${(Math.random() * 720).toFixed(0)}deg`; box.append(p); }
+  document.body.append(box); setTimeout(() => box.remove(), 2000);
+}
+
+function renderTitle(){
+  const demo = FLAGS.find(f => f.name === 'Panama');
+  $('#demo').innerHTML = boardSVG(demo, demo.regions.map(() => true), -1);
+  const won = Object.values(save.progress).reduce((a, p) => a + Object.keys(p.best).length, 0);
+  const total = Object.values(MODE_LIST).reduce((a, l) => a + l.length, 0);
+  $('#tProgress').textContent = won ? `${won} of ${total} flags crafted · ${save.coins} coins` : `${total} flags to craft in 3 modes`;
+  show('title');
+}
+function showModes(){
+  $('#mdCoins').textContent = save.coins;
+  $('#modeCards').innerHTML = Object.entries(CONFIG.modes).map(([m, c]) => {
+    const list = MODE_LIST[m], p = save.progress[m], won = Object.keys(p.best).length, st = Object.values(p.best).reduce((a, b) => a + b, 0);
+    return `<button class="mode m-${m}" data-m="${m}"><span class="micons">${MODE_ICONS[m].map(([k, col]) => pieceIcon(k, col)).join('')}</span><span class="mtxt"><span class="mname disp">${c.label}</span><span class="mblurb">${c.blurb}</span><span class="mprog">${won} / ${list.length} flags · ${STAR('on')} ${st}</span></span></button>`;
+  }).join('');
+  show('modes');
+}
+function showLevels(m = save.lastMode){
+  save.lastMode = m;
+  const list = MODE_LIST[m], p = save.progress[m];
+  $('#tabs').innerHTML = Object.entries(CONFIG.modes).map(([k, c]) => `<button class="tab${k === m ? ' on' : ''}" data-m="${k}">${c.label}</button>`).join('');
+  $('#lvCoins').textContent = save.coins;
+  $('#grid').innerHTML = list.map((f, i) => {
+    const n = i + 1, open = n <= p.unlocked, b = p.best[n];
+    return `<button class="lv ${open ? '' : 'locked'}" data-n="${n}" ${open ? '' : 'disabled'} aria-label="Level ${n}${open ? '' : ', locked'}"><span class="num">${n}</span><span class="lf">${b ? flat(f) : open ? '<i>?</i>' : ICONS.lock.replace('<svg', '<svg class="lock"')}</span><span class="stars sm">${b ? starsHTML(b) : ''}</span></button>`;
+  }).join('');
+  show('levels');
+}
+
+/* ================= game state ================= */
+let L = null;
+const keyOf = i => L.regs[i].k + '|' + L.regs[i].c;
+const tileFor = i => L.tiles.find(t => t.key === keyOf(i));
+const stars = () => Math.max(1, 3 - Math.floor(L.mistakes / L.cfg.dropsPerStar) - L.wrongGuess * CONFIG.wrongGuessStarLoss);
+
+function startLevel(m, n){
+  const cfg = CONFIG.modes[m], list = MODE_LIST[m], f = list[n - 1], rnd = rng(n * 7919 + m.length * 104729 + 13);
+  save.lastMode = m; persist();
+  const t = list.length > 1 ? (n - 1) / (list.length - 1) : 1, lerp = ([a, b]) => a + (b - a) * t;
+  const regs = f.regions.map(r => ({...r, k: kindOf(r)}));
+  const N = regs.length;
+  const pre = Math.min(N - 1, Math.round(N * lerp(cfg.prefill)));
+  const placed = regs.map(() => false), fixed = regs.map(() => false);
+  shuffle([...regs.keys()], rnd).slice(0, pre).forEach(i => { placed[i] = fixed[i] = true; });
+  const need = {};
+  regs.forEach((r, i) => { if (!placed[i]) { const k = r.k + '|' + r.c; need[k] = (need[k] || 0) + 1; } });
+  const tiles = Object.entries(need).map(([key, count]) => ({key, count, real: true}));
+  const nd = Math.round(lerp(cfg.decoys));
+  const kinds = Object.keys(KIND_LABEL), cols = Object.keys(COLORS), flagCols = [...new Set(regs.map(r => r.c))];
+  for (let guard = 0, goal = tiles.length + nd; tiles.length < goal && guard < 300; guard++) {
+    const key = pick(kinds, rnd) + '|' + (rnd() < .5 ? pick(flagCols, rnd) : pick(cols, rnd));
+    if (!tiles.some(t => t.key === key)) tiles.push({key, count: 1 + Math.floor(rnd() * 3), real: false});
+  }
+  shuffle(tiles, rnd);
+  L = {m, cfg, list, n, f, regs, placed, fixed, tiles, undo: [], redo: [], mistakes: 0, wrongGuess: 0, sel: null, done: false, pop: -1};
+  show('game'); renderAll();
+}
+
+/* ================= rendering ================= */
+function renderHUD(){
+  const N = L.regs.length, p = L.placed.filter(Boolean).length;
+  $('#lvlBtn').textContent = `${L.cfg.label} · ${L.n}`;
+  $('#progFill').style.width = (p / N * 100) + '%';
+  $('#coins').textContent = save.coins;
+  $('#stars').innerHTML = starsHTML(stars());
+  $('#histTag').hidden = !L.f.historical;
+  $('#ribbon').textContent = L.done ? 'Flag complete! Now guess the country.'
+    : L.sel ? 'Now tap the spot where it goes!'
+    : L.fixed.some(Boolean) ? 'Place the colors to complete the flag!'
+    : 'Only the blank flag. Place the colors yourself!';
+  const gb = $('#guessBtn'); gb.disabled = !L.done; gb.classList.toggle('ready', L.done);
+  $('#undoBtn').disabled = L.done || !L.undo.length;
+  $('#redoBtn').disabled = L.done || !L.redo.length;
+  $('#hintBtn').disabled = L.done;
+  $('#hintCost').textContent = CONFIG.hintCost;
+  $('#soundBtn').classList.toggle('off', !save.sound);
+}
+function renderBoard(){
+  $('#flag').innerHTML = boardSVG(L.f, L.placed, L.pop);
+  $('#flag').classList.toggle('done', L.done);
+  L.pop = -1;
+}
+function renderTray(){
+  const counts = L.cfg.counts;
+  const left = L.tiles.some(t => t.real && t.count > 0);
+  $('#tray').innerHTML = L.done && !left ? '<span class="trayDone">All pieces placed!</span>' : L.tiles.map(t => {
+    const [k, c] = t.key.split('|');
+    return `<button class="tile${t.count ? '' : ' empty'}${L.sel === t.key ? ' sel' : ''}" data-k="${t.key}" aria-label="${c} ${KIND_LABEL[k]}">${pieceIcon(k, c)}${counts && t.count > 1 ? `<b>×${t.count}</b>` : ''}</button>`;
+  }).join('');
+}
+function renderAll(){ renderHUD(); renderBoard(); renderTray(); }
+
+/* ================= placing ================= */
+function place(i){
+  const t = tileFor(i);
+  if (t) t.count--;
+  if (t && !t.count && L.sel === t.key) L.sel = null;
+  L.placed[i] = true; L.undo.push(i); L.redo = []; L.pop = i;
+  SFX.place(); checkDone(); renderAll();
+}
+function checkDone(){
+  if (L.done || !L.placed.every(Boolean)) return;
+  L.done = true; L.sel = null;
+  setTimeout(() => { SFX.done(); confetti(); }, 180);
+}
+const slotsAt = (x, y) => document.elementsFromPoint(x, y).filter(el => el.classList && el.classList.contains('slot')).map(el => +el.dataset.i);
+function findTarget(key, x, y){
+  const ss = slotsAt(x, y);
+  if (!ss.length) {
+    // near-miss help for small pieces: look a little around the drop point
+    for (const [dx, dy] of [[14,0],[-14,0],[0,14],[0,-14],[10,10],[-10,10],[10,-10],[-10,-10]]) {
+      const m = slotsAt(x + dx, y + dy).find(i => keyOf(i) === key);
+      if (m !== undefined) return {i: m, ok: true};
+    }
+    return null;
+  }
+  const m = ss.find(i => keyOf(i) === key);   // layered flags: any slot under the point may match
+  return m !== undefined ? {i: m, ok: true} : {i: ss[0], ok: false};
+}
+function tryPlace(key, x, y){
+  const t = findTarget(key, x, y);
+  if (!t) return 'none';
+  if (t.ok) { place(t.i); return 'ok'; }
+  L.mistakes++; SFX.wrong();
+  const el = document.querySelector(`#flag .slot[data-i="${t.i}"]`);
+  if (el) { el.classList.add('bad'); setTimeout(() => el.classList.remove('bad'), 450); }
+  if (L.mistakes % L.cfg.dropsPerStar === 0) toast('Careful! You lost a star');
+  renderHUD();
+  return 'wrong';
+}
+
+/* ================= drag & tap input ================= */
+let drag = null, hov = null;
+function hoverAt(x, y){
+  const s = x < 0 ? null : document.elementsFromPoint(x, y).find(el => el.classList && el.classList.contains('slot')) || null;
+  if (s === hov) return;
+  if (hov) hov.classList.remove('hov');
+  hov = s; if (hov) hov.classList.add('hov');
+}
+$('#tray').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.tile');
+  if (!b || !L || L.done || b.classList.contains('empty')) return;
+  e.preventDefault();
+  drag = {key: b.dataset.k, b, x: e.clientX, y: e.clientY, g: null, lift: e.pointerType === 'touch' ? CONFIG.touchLift : 0};
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.g) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+    drag.g = document.createElement('div'); drag.g.className = 'dragGhost';
+    drag.g.innerHTML = drag.b.querySelector('svg').outerHTML; document.body.append(drag.g); SFX.pick();
+  }
+  const y = e.clientY - drag.lift;
+  drag.g.style.transform = `translate(${e.clientX - 42}px,${y - 29}px) scale(1.3)`;
+  hoverAt(e.clientX, y);
+});
+addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag; drag = null; hoverAt(-1, -1);
+  if (!d.g) { L.sel = L.sel === d.key ? null : d.key; SFX.click(); renderHUD(); renderTray(); return; }
+  if (tryPlace(d.key, e.clientX, e.clientY - d.lift) === 'ok') { d.g.remove(); return; }
+  const r = d.b.getBoundingClientRect(), g = d.g;
+  g.style.transition = 'transform .28s cubic-bezier(.3,1.5,.5,1)';
+  g.style.transform = `translate(${r.left + r.width / 2 - 42}px,${r.top + r.height / 2 - 29}px) scale(1)`;
+  setTimeout(() => g.remove(), 300);
+  const tile = document.querySelector(`.tile[data-k="${d.key}"]`);
+  if (tile) { tile.classList.add('nudge'); setTimeout(() => tile.classList.remove('nudge'), 320); }
+});
+addEventListener('pointercancel', () => { if (drag) { if (drag.g) drag.g.remove(); drag = null; hoverAt(-1, -1); } });
+$('#tray').addEventListener('click', e => {           // keyboard: Enter/Space selects a piece
+  if (e.detail !== 0) return;
+  const b = e.target.closest('.tile'); if (!b || L.done) return;
+  L.sel = L.sel === b.dataset.k ? null : b.dataset.k; renderHUD(); renderTray();
+});
+$('#flag').addEventListener('click', e => {           // tap mode: piece selected, then tap the board
+  if (!L || !L.sel || L.done) return;
+  tryPlace(L.sel, e.clientX, e.clientY);
+});
+
+/* ================= buttons ================= */
+$('#undoBtn').onclick = () => {
+  if (L.done || !L.undo.length) return;
+  const i = L.undo.pop(); L.placed[i] = false; tileFor(i).count++; L.redo.push(i); SFX.click(); renderAll();
+};
+$('#redoBtn').onclick = () => {
+  if (L.done || !L.redo.length) return;
+  const i = L.redo.pop(); L.placed[i] = true; tileFor(i).count--; L.undo.push(i); L.pop = i; SFX.place(); checkDone(); renderAll();
+};
+$('#hintBtn').onclick = () => {
+  if (L.done) return;
+  if (save.coins < CONFIG.hintCost) { SFX.wrong(); toast(`A hint costs ${CONFIG.hintCost} coins`); return; }
+  const open = L.regs.map((_, i) => i).filter(i => !L.placed[i]);
+  save.coins -= CONFIG.hintCost; persist();
+  toast(`Hint used: −${CONFIG.hintCost} coins`);
+  place(open[Math.floor(Math.random() * open.length)]);
+};
+$('#skipBtn').onclick = () => { SFX.click(); openModal(`<h2>Skip this flag?</h2><p class="sub">You won't earn stars or coins for it.</p><div class="mrow"><button class="btn ghost" data-act="close">Keep playing</button><button class="btn go" data-act="skip">Skip</button></div>`); };
+$('#helpBtn').onclick = () => { SFX.click(); openModal(`<h2>How to play</h2><ol class="how"><li>Drag a piece from the tray onto the flag, or tap a piece and then tap its spot.</li><li>Right color and shape: it snaps in. Wrong: it bounces back (3 bounces cost a star).</li><li>Fewer pieces start on the board each level. In Expert the flag starts blank, with decoy pieces and historical flags!</li><li>Finish the flag, then <b>guess the country</b>.</li></ol><div class="mrow"><button class="btn go" data-act="close">Got it</button></div>`); };
+$('#soundBtn').onclick = () => { save.sound = !save.sound; persist(); renderHUD(); SFX.click(); };
+$('#lvlBtn').onclick = () => { SFX.click(); showLevels(L.m); };
+$('#guessBtn').onclick = () => { if (L.done) openGuess(); };
+$('#playBtn').onclick = () => { SFX.click(); showModes(); };
+$('#modesBack').onclick = () => { SFX.click(); renderTitle(); };
+$('#modeCards').addEventListener('click', e => { const b = e.target.closest('.mode'); if (!b) return; SFX.click(); const m = b.dataset.m; startLevel(m, Math.min(save.progress[m].unlocked, MODE_LIST[m].length)); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { SFX.click(); showLevels(b.dataset.m); } });
+$('#levelsBtn').onclick = () => { SFX.click(); showLevels(); };
+$('#backBtn').onclick = () => { SFX.click(); renderTitle(); };
+$('#grid').addEventListener('click', e => { const b = e.target.closest('.lv'); if (b && !b.disabled) { SFX.click(); startLevel(save.lastMode, +b.dataset.n); } });
+
+/* ================= guessing & winning ================= */
+function openGuess(){
+  const cur = L.f, cs = new Set(cur.regions.map(r => r.c));
+  const others = ALL_FLAGS.filter(f => f !== cur)
+    .map(f => ({f, s: [...new Set(f.regions.map(r => r.c))].filter(c => cs.has(c)).length + (cur.historical && f.historical ? 1 : 0) + Math.random() * 1.6}))
+    .sort((a, b) => b.s - a.s).slice(0, CONFIG.guessOptions - 1).map(o => o.f);
+  const opts = shuffle([...others, cur], Math.random);
+  openModal(`<h2>Guess the country!</h2><div class="gflag">${flat(cur)}</div><div id="gStars" class="stars big">${starsHTML(stars())}</div><div class="opts">${opts.map(o => `<button class="opt" data-act="guess" data-n="${esc(o.name)}">${esc(label(o))}</button>`).join('')}</div>`);
+}
+function finishLevel(){
+  const st = stars(), gain = st * CONFIG.coinsPerStar, last = L.n >= L.list.length, p = save.progress[L.m];
+  save.coins += gain;
+  p.best[L.n] = Math.max(p.best[L.n] || 0, st);
+  p.unlocked = Math.max(p.unlocked, Math.min(L.list.length, L.n + 1));
+  persist(); renderHUD(); confetti();
+  openModal(`<p class="sub">Level ${L.n} complete</p><h2>${esc(L.f.name)}</h2>${L.f.years ? `<p class="sub">Historical flag · ${esc(L.f.years)}</p>` : ''}<div class="gflag small">${flat(L.f)}</div><div class="winrow"><div class="stars">${starsHTML(st)}</div><p class="gain">${ICONS.coin} +${gain}</p></div>${factHTML(L.f)}<div class="mrow"><button class="btn ghost" data-act="levels">Levels</button>${last ? '<button class="btn go" data-act="modes">Choose mode</button>' : '<button class="btn go" data-act="next">Next level</button>'}</div>${last ? `<p class="sub">You crafted every ${L.cfg.label} flag!</p>` : ''}<div></div>`);
+}
+const ACT = {
+  close: closeModal,
+  levels: () => showLevels(L.m),
+  modes: showModes,
+  next: () => startLevel(L.m, L.n + 1),
+  skip: () => { const p = save.progress[L.m]; p.unlocked = Math.max(p.unlocked, Math.min(L.list.length, L.n + 1)); persist(); if (L.n < L.list.length) startLevel(L.m, L.n + 1); else showLevels(L.m); },
+  guess: b => {
+    if (b.disabled || $('#card .opt.yes')) return;
+    if (b.dataset.n === L.f.name) {
+      b.classList.add('yes'); SFX.done();
+      setTimeout(finishLevel, 750);
+    } else {
+      b.classList.add('no'); b.disabled = true; L.wrongGuess++; SFX.wrong();
+      $('#gStars').innerHTML = starsHTML(stars()); renderHUD();
+    }
+  }
+};
+$('#card').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACT[b.dataset.act](b); });
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && $('#card [data-act=close]')) closeModal(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#card [data-act=close]')) closeModal(); });
+
+renderTitle();
+}
+</script>
+</body>
+</html>
