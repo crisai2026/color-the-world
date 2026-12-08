@@ -2,7 +2,7 @@
 
 A puzzle-and-trivia game where you build national flags from chunky toy pieces on a wooden pegboard, then guess the country.
 
-Status: **Step 2, three game modes (Easy / Medium / Expert with historical flags).** Items marked ⏳ are still to be decided by Cris.
+Status: **Step 3, four game modes (Easy / Medium / Expert / Historical Flags).** Items marked ⏳ are still to be decided by Cris.
 
 ## Core loop
 1. A flag board appears. Some slots may already be filled in; the rest are grey.
@@ -14,7 +14,7 @@ Status: **Step 2, three game modes (Easy / Medium / Expert with historical flags
 
 ## Screens
 - **Title:** logo, a demo flag that builds itself, Play (continues at your highest unlocked level), Levels.
-- **Levels:** a grid of 44 levels. Finished levels show their flag and stars. Locked levels show a padlock.
+- **Levels:** a grid of levels across the four modes. Finished levels show their flag and stars. Locked levels show a padlock.
 - **Game:** level pill, progress bar, coins, stars, help/sound buttons, board, instruction ribbon, tray, Undo / Redo / Hint / Skip buttons, Guess button.
 - **Modals:** guessing quiz, level complete, skip confirmation, how to play.
 
@@ -33,10 +33,10 @@ Status: **Step 2, three game modes (Easy / Medium / Expert with historical flags
 | Guide bubble (preview) | off | — | off (Fix 1: it gave the answer away; `previewUntilLevel: 0`) |
 | ×N counts in the tray | shown | — | hidden from level 21 |
 | Decoy pieces | 0 | starts at level 8 | up to 8 |
-| Flag complexity | 2–3 stripes | stars, crosses, triangles | Greece, Norway, Iceland, Philippines, USA |
+| Flag complexity | 2–3 stripes | stars, crosses, triangles | Greece, Norway, Iceland, Philippines |
 
 ## Scoring
-- You start each level with 3 stars. You lose 1 star for every 3 bad drops and 1 star for each wrong guess, but you always keep at least 1.
+- You start each level with 3 stars. You lose 1 star for every 3 bad drops in Easy/Medium (every 2 in Expert) and 1 star for each wrong guess. Easy and Medium always keep at least 1 star. In Expert, stars can reach 0; the player can continue playing, but if they finish with 0 stars they must retry the same level. A 0-star Expert attempt gives no coins and does not unlock the next level.
 - Coins: 10 per star earned. You start the game with 30. A hint costs 10.
 - Progress is saved in the browser (localStorage). If the browser blocks storage, the game still plays.
 
@@ -56,11 +56,11 @@ Flags with emblems or complex artwork (UK, New Zealand, Canada, Mexico…) are l
 ## Step 2: game modes ✅ approved and built
 
 ### What changes for the player
-- **Play → choose a mode.** There's a new screen with 3 big cards: **Easy**, **Medium** and **Expert**. Each card shows its progress (e.g. "4 / 15 flags", stars earned).
+- **Play → choose a mode.** There's a new screen with 4 big cards: **Easy**, **Medium** and **Expert**. Each card shows its progress (e.g. "4 / 15 flags", stars earned).
 - Each mode has its **own levels, stars and progress**. **Coins** are shared across all modes.
 - The **Levels** screen gets 3 tabs (Easy / Medium / Expert).
 - The HUD shows the mode: "Easy · Level 3".
-- All 3 modes are open from the start (decided by Cris).
+- All 4 modes are open from the start (decided by Cris).
 
 ### Mode rules (all values in CONFIG, one block per mode)
 | | Easy | Medium | Expert |
@@ -70,15 +70,15 @@ Flags with emblems or complex artwork (UK, New Zealand, Canada, Mexico…) are l
 | Pieces already placed | 70% → 30% | 40% → 0% | 0%, blank from the start |
 | ×N counts in the tray | yes | yes | no |
 | Decoy pieces | none | 0 → 3 | 4 → 8 |
-| Star loss | every 3 bad drops | every 3 | every 2 |
+| Star loss | every 3 bad drops | every 3 | every 2; can reach 0 and must retry if finished with 0 |
 
-**Easy (15):** France, Italy, Germany, Japan, Ukraine, Ireland, Russia, Netherlands, Belgium, Austria, Bangladesh, Poland, Nigeria, Peru, Hungary.
+**Easy (24):** France, Italy, Germany, Japan, Ukraine, Ireland, Russia, Netherlands, Belgium, Austria, Bangladesh, Poland, Nigeria, Peru, Hungary, United States.
 
-**Medium (15):** Colombia, Chile, Côte d'Ivoire, Vietnam, Sweden, Switzerland, Estonia, Romania, Somalia, Thailand, Argentina, Ghana, Denmark, Czechia, Laos.
+**Medium (22):** Colombia, Chile, Côte d'Ivoire, Vietnam, Sweden, Switzerland, Estonia, Romania, Somalia, Thailand, Argentina, Ghana, Denmark, Czechia, Laos.
 
-**Expert, modern (14):** Brazil, Finland, Panama, Republic of the Congo, Cuba, Kuwait, United Arab Emirates, Jamaica, Türkiye, Greece, Norway, Iceland, Philippines, United States.
+**Expert, modern/territory (19):** Brazil, Finland, Panama, Republic of the Congo, Cuba, Kuwait, United Arab Emirates, Jamaica, Türkiye, Greece, Norway, Iceland, Philippines, Guam, American Samoa, Bermuda, Cayman Islands, Macau, Western Sahara.
 
-**Expert, historical (8), mixed in among the modern ones:** all of these can be built from the existing piece shapes.
+**Historical Flags (16):** the original eight historical flags plus Soviet Union, Yugoslavia, Czechoslovakia, East Germany, Ottoman Empire, Austria-Hungary, Kingdom of Hawaii and Qing Dynasty.
 | Flag | Years | Pieces |
 |---|---|---|
 | Republic of Texas | 1839–1845 | blue upright stripe + white star, white and red stripes |
@@ -115,5 +115,26 @@ Flags with emblems or complex artwork (UK, New Zealand, Canada, Mexico…) are l
 - **Step 1:** first playable version. 44 levels, drag and tap, layers, decoys, preview up to level 12, guessing quiz, stars/coins, undo/redo/hint/skip, saving, sound, confetti.
 - **Fix 2:** renamed the game from Flag Craft to **Color the World** (title, logo, README). The repo will be `crisai2026/color-the-world`. The internal save key stays `flagcraft-v1` so nobody loses their progress.
 - **Step 2b:** fun facts. After a correct guess, the win screen shows a card for every flag (all 52) with when it was adopted, what it means, and a fun fact. The data is in `FACTS` (one line per flag). The win screen is more compact (stars + coins on one row) and scrolls on small screens.
-- **Step 2:** modes. New Choose a mode screen, Levels screen with tabs, "Easy · 3" in the HUD, per-mode CONFIG (pieces already placed, decoys, ×N counts, bad drops per star), 8 historical flags in Expert with a badge and their years in the quiz and on the win screen. Progress saved in Step 1 is moved into its mode by flag name.
+- **Step 2:** modes. New Choose a mode screen, Levels screen with tabs, "Easy · 3" in the HUD, per-mode CONFIG (pieces already placed, decoys, ×N counts, bad drops per star), 8 historical flags in the separate Historical Flags mode with a badge and their years in the quiz and on the win screen. Progress saved in Step 1 is moved into its mode by flag name.
 - **Fix 1:** removed the finished-flag preview bubble at the top because it gave away the answer (`CONFIG.previewUntilLevel = 0`). The ribbon and the How to play text now explain the difficulty through how many pieces start on the board.
+
+### Expert zero-star retry rule
+- Expert stars can drop to 0; Easy and Medium still have a 1-star minimum.
+- Players may continue the current Expert attempt after reaching 0 stars. If they correctly finish the flag and quiz with 0 stars, the level result asks them to retry.
+- A 0-star Expert attempt awards no coins, records no completion, and does not unlock the next level.
+
+
+## Achievements (December 2026)
+The title screen includes an Achievements button and a dedicated achievement collection screen. Locked achievements show a lock; unlocked achievements show their icon and status. Unlock status is calculated from completed level progress and therefore persists with the existing saved progress.
+
+| Achievement | Requirement |
+|---|---|
+| Easy Does It | Complete your first Easy level |
+| Easy Peasy | Complete all Easy levels |
+| Another Step Up | Complete your first Medium level |
+| Not Too Hard, Not Too Easy | Complete all Medium levels |
+| This Is Where the Fun Begins | Complete your first Expert level |
+| You Seem Pretty Good with Flags | Complete all Expert levels |
+| Are You Sure You Didn't Use Wikipedia? | Complete every level across all difficulties |
+
+The achievement list is intentionally designed to be expandable in future updates.

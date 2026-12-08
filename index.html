@@ -70,6 +70,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div class="tstack">
     <button class="btn go" id="playBtn">Play</button>
     <button class="btn ghost" id="levelsBtn">Levels</button>
+    <button class="btn ghost" id="achievementsBtn">Achievements 🏅</button>
   </div>
   <p class="tnote" id="tProgress"></p>
   <p class="tnote">Drag the colored pieces onto the flag. When it's complete, <b>guess the country!</b></p>
@@ -79,7 +80,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .mlist{display:flex;flex-direction:column;gap:16px}
 .mode{display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border-radius:20px;padding:14px 16px 14px 14px;box-shadow:0 6px 0 var(--d),0 12px 20px #0002;border-left:12px solid var(--c);min-height:110px;transition:transform .08s}
 .mode:active{transform:translateY(3px)}
-.m-easy{--c:var(--green);--d:var(--greenD)}.m-medium{--c:var(--orange);--d:var(--orangeD)}.m-expert{--c:var(--purple);--d:var(--purpleD)}
+.m-easy{--c:var(--green);--d:var(--greenD)}.m-medium{--c:var(--orange);--d:var(--orangeD)}.m-expert{--c:var(--purple);--d:var(--purpleD)}.m-historical{--c:#9b4c36;--d:#713323}
 .micons{display:grid;grid-template-columns:repeat(3,34px);gap:2px;flex:none;background:#FBF1DC;border-radius:12px;padding:8px 6px;box-shadow:inset 0 2px 5px #0002}
 .micons svg{width:34px;height:24px}
 .mtxt{display:flex;flex-direction:column;gap:2px}
@@ -120,6 +121,25 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   </div>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="grid" id="grid"></div>
+</section>
+
+<style>
+.ach-list{display:flex;flex-direction:column;gap:11px}
+.ach-card{display:flex;align-items:center;gap:13px;background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 4px 0 #c3d2ea}
+.ach-icon{width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:13px;background:#FFF2C6;font-size:27px}
+.ach-card.locked{opacity:.58;background:#eef3fb}
+.ach-card.locked .ach-icon{background:#dfe7f2;filter:grayscale(1)}
+.ach-copy{display:flex;flex-direction:column;gap:2px}.ach-name{font-family:var(--disp);font-size:20px;color:var(--blueD);line-height:1.1}.ach-desc{font-size:14px;color:#526482}
+.ach-status{margin-left:auto;font-size:12px;font-weight:700;color:var(--greenD);white-space:nowrap}
+</style>
+<section id="achievements" class="screen">
+  <div class="lhead">
+    <button class="btn pu cbtn" id="achBack" aria-label="Back"><span data-icon="back"></span></button>
+    <h2 class="disp">Achievements</h2>
+    <div class="pill" id="achCount">0 / 7</div>
+  </div>
+  <div class="ach-list" id="achievementList"></div>
+  <p class="tnote">More achievements will be added in future updates!</p>
 </section>
 
 <style>
@@ -248,7 +268,8 @@ const CONFIG = {
   modes: {
     easy:   {label:'Easy',   blurb:'Simple stripes and circles',          prefill:[.7, .3], decoys:[0, 0], counts:true,  dropsPerStar:3},
     medium: {label:'Medium', blurb:'Stars, crosses and triangles',        prefill:[.4, 0],  decoys:[0, 3], counts:true,  dropsPerStar:3},
-    expert: {label:'Expert', blurb:'The hardest flags, plus historical ones', prefill:[0, 0], decoys:[4, 8], counts:false, dropsPerStar:2}
+    expert: {label:'Expert', blurb:'The hardest modern flags', prefill:[0, 0], decoys:[4, 8], counts:false, dropsPerStar:2},
+    historical: {label:'Historical Flags', blurb:'Flags from former countries, kingdoms and empires', prefill:[0, 0], decoys:[4, 8], counts:false, dropsPerStar:2}
   }
 };
 const COLORS = {red:'#D7263D', white:'#FFFFFF', blue:'#1E4FB8', sky:'#6CB4EE', green:'#1C9A4C', yellow:'#FFCC1F', black:'#22222A', orange:'#FF8A1F'};
@@ -317,6 +338,27 @@ const FLAGS = [
   F('Norway', [BG('red',275), R(0,75,275,50,'white'), R(75,0,50,200,'white'), R(0,87.5,275,25,'blue'), R(87.5,0,25,200,'blue')], 275),
   F('Iceland', [BG('blue',278), R(0,77.8,278,44.4,'white'), R(77.8,0,44.4,200,'white'), R(0,88.9,278,22.2,'red'), R(88.9,0,22.2,200,'red')], 278),
   F('Philippines', [R(0,0,300,100,'blue'), R(0,100,300,100,'red'), P([[0,0],[173,100],[0,200]],'white'), C(60,100,20,'yellow'), S(18,24,12,'yellow'), S(18,176,12,'yellow'), S(142,100,12,'yellow')]),
+  F('Vanuatu', [R(0,0,300,95,'red'), R(0,105,300,95,'green'), R(0,95,300,10,'yellow'), P([[0,0],[125,100],[0,200]],'black'), P([[0,0],[145,100],[0,200],[0,180],[120,100],[0,20]],'yellow')]),
+  F('Kosovo', [BG('blue'), P([[150,30],[190,55],[175,105],[145,150],[120,105],[130,65]],'yellow'), ...[0,1,2,3,4,5].map(i=>S(65+i*34,35,8,'white'))]),
+  F('Greenland', [R(0,0,300,100,'white'), R(0,100,300,100,'red'), P([[105,100], ...Array.from({length:17},(_,i)=>{const a=Math.PI+(Math.PI*i/16);return [105+55*Math.cos(a),100+55*Math.sin(a)]})],'red'), P([[105,100], ...Array.from({length:17},(_,i)=>{const a=Math.PI*i/16;return [105+55*Math.cos(a),100+55*Math.sin(a)]})],'white')]),
+  F('Puerto Rico', [...Hs(alt(5,'red','white')), P([[0,0],[145,100],[0,200]],'blue'), S(42,100,22,'white')]),
+  F('Aruba', [BG('sky'), R(0,145,300,6,'yellow'), R(0,165,300,6,'yellow'), P([[65,20],[73,46],[100,55],[73,64],[65,90],[57,64],[30,55],[57,46]],'white'), P([[65,25],[71,48],[94,55],[71,62],[65,85],[59,62],[36,55],[59,48]],'red')]),
+  F('Faroe Islands', [BG('white'), R(70,0,45,200,'blue'), R(0,75,300,50,'blue'), R(82,0,20,200,'red'), R(0,88,300,24,'red')]),
+  F('Cook Islands', [BG('blue'), R(0,0,125,90,'red'), R(0,0,125,16,'white'), R(0,37,125,16,'white'), R(52,0,16,90,'white'), R(0,0,125,8,'blue'), ...Array.from({length:15},(_,i)=>S(170+(i%5)*24,35+Math.floor(i/5)*55,6,'white'))]),
+  F('Taiwan', [BG('red'), R(0,0,135,100,'blue'), C(67,50,32,'white'), ...Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return P([[67+38*Math.cos(a),50+38*Math.sin(a)],[67+22*Math.cos(a+.12),50+22*Math.sin(a+.12)],[67+22*Math.cos(a-.12),50+22*Math.sin(a-.12)]],'white')})]),
+  F('Hong Kong', [BG('red'), ...Array.from({length:5},(_,i)=>{const a=i*2*Math.PI/5;return C(150+25*Math.cos(a),100+25*Math.sin(a),18,'white')})]),
+  F('Niue', [BG('yellow'), R(0,0,125,90,'red'), R(0,0,125,15,'white'), R(0,35,125,15,'white'), R(52,0,15,90,'white'), C(70,45,10,'yellow')]),
+  F('Guam', [BG('sky'), R(0,0,300,8,'red'), R(0,192,300,8,'red'), P([[150,30],[205,70],[190,140],[150,175],[110,140],[95,70]],'red'), P([[150,38],[195,72],[182,135],[150,165],[118,135],[105,72]],'white'), C(150,100,22,'green')]),
+  F('American Samoa', [...Hs(['red','white','red','white','red']), P([[0,0],[175,100],[0,200]],'blue'), P([[25,75],[75,95],[115,80],[100,110],[55,115]],'white')]),
+  F('Bermuda', [BG('red'), R(0,0,125,90,'blue'), R(0,0,125,15,'white'), R(0,35,125,15,'white'), R(52,0,15,90,'white'), R(190,65,65,70,'white'), R(200,78,45,45,'red')]),
+  F('Cayman Islands', [BG('blue'), R(0,0,125,90,'red'), R(0,0,125,15,'white'), R(0,35,125,15,'white'), R(52,0,15,90,'white'), R(185,65,65,70,'white'), R(198,80,40,40,'red')]),
+  F('Curaçao', [BG('blue'), R(0,145,300,12,'yellow'), S(65,65,24,'white'), S(110,40,15,'white')]),
+  F('Gibraltar', [R(0,0,300,130,'white'), R(0,130,300,70,'red'), R(120,60,60,70,'red'), R(130,40,40,25,'red')]),
+  F('Isle of Man', [BG('red'), ...[0,1,2].map(i=>{const a=i*2*Math.PI/3;return P([[150,100],[150+70*Math.cos(a),100+70*Math.sin(a)],[150+55*Math.cos(a+.4),100+55*Math.sin(a+.4)],[150+35*Math.cos(a+2.3),100+35*Math.sin(a+2.3)]],'yellow')})]),
+  F('Jersey', [BG('white'), P([[0,0],[300,200],[285,200],[0,12]],'red'), P([[300,0],[0,200],[0,185],[285,0]],'red'), S(150,100,20,'yellow')]),
+  F('Åland Islands', [BG('blue'), R(0,75,300,50,'yellow'), R(75,0,50,200,'yellow'), R(0,88,300,24,'red'), R(88,0,24,200,'red')]),
+  F('Macau', [BG('green'), C(150,90,28,'white'), ...[0,1,2,3,4].map(i=>{const a=i*2*Math.PI/5;return P([[150,50],[160+25*Math.cos(a),80+20*Math.sin(a)],[150+12*Math.cos(a+.5),105+12*Math.sin(a+.5)]],'white')})]),
+  F('Western Sahara', [...Hs(['black','white','green']), P([[0,0],[95,100],[0,200]],'red'), C(135,100,20,'red'), C(143,100,15,'white'), S(165,100,12,'red')]),
   F('United States', [...Hs(alt(13,'red','white'),380), {...R(0,0,152,107.7,'blue'), deco:'us'}], 380)
 ];
 
@@ -330,17 +372,26 @@ const HIST = [
   Hf('Burma', '1948–1974', [BG('red'), R(0,0,150,100,'blue'), S(75,50,22,'white'), ...[0,1,2,3,4].map(k => { const a = -Math.PI / 2 + k * 2 * Math.PI / 5; return S(+(75 + 36 * Math.cos(a)).toFixed(1), +(50 + 36 * Math.sin(a)).toFixed(1), 9, 'white'); })]),
   Hf('Kingdom of Libya', '1951–1969', [...Hs(['red','black','green'],300,150,[1,2,1]), C(142,75,24,'white'), C(150,75,20,'black'), S(178,75,10,'white')], 300, 150),
   Hf('Tanganyika', '1961–1964', Hs(['green','yellow','black','yellow','green'],300,200,[5,1,4,1,5])),
-  Hf('Upper Volta', '1959–1984', Hs(['black','white','red']))
+  Hf('Upper Volta', '1959–1984', Hs(['black','white','red'])),
+  Hf('Soviet Union', '1922–1991', [BG('red'), S(150,100,52,'yellow')]),
+  Hf('Yugoslavia', '1946–1992', [...Hs(['blue','white','red']), P([[95,0],[205,0],[205,200],[95,200]],'red')]),
+  Hf('Czechoslovakia', '1920–1992', [R(0,0,300,100,'white'), R(0,100,300,100,'red'), P([[0,0],[150,100],[0,200]],'blue')]),
+  Hf('East Germany', '1959–1990', [...Hs(['black','red','yellow']), S(150,100,34,'yellow')]),
+  Hf('Ottoman Empire', '1844–1922', [BG('red'), C(120,100,48,'white'), C(135,100,38,'red'), S(190,100,24,'white')]),
+  Hf('Austria-Hungary', '1867–1918', Vs(['black','yellow','red','white'],300,200)),
+  Hf('Kingdom of Hawaii', '1845–1893', [...Hs(['white','red','blue','white','red','blue','white','red']), R(0,0,120,90,'blue'), R(0,38,120,14,'white'), R(48,0,14,90,'white')]),
+  Hf('Qing Dynasty', '1889–1912', [BG('yellow'), P([[65,100],[105,42],[160,55],[190,105],[145,145],[90,150]],'blue'), C(155,85,12,'red')])
 ];
 const ALL_FLAGS = [...FLAGS, ...HIST];
 const BY_NAME = Object.fromEntries(ALL_FLAGS.map(f => [f.name, f]));
 const MODE_FLAGS = {
-  easy: ['France','Italy','Germany','Japan','Ukraine','Ireland','Russia','Netherlands','Belgium','Austria','Bangladesh','Poland','Nigeria','Peru','Hungary'],
-  medium: ['Colombia','Chile','Côte d’Ivoire','Vietnam','Sweden','Switzerland','Estonia','Romania','Somalia','Thailand','Argentina','Ghana','Denmark','Czechia','Laos'],
-  expert: ['Brazil','Republic of Texas','Finland','Panama','Russian Empire','Republic of the Congo','Cuba','Papal States','Kuwait','United Arab Emirates','Upper Volta','Jamaica','Türkiye','Kingdom of Hejaz','Greece','Tanganyika','Norway','Kingdom of Libya','Iceland','Burma','Philippines','United States']
+  easy: ['France','Italy','Germany','Japan','Ukraine','Ireland','Russia','Netherlands','Belgium','Austria','Bangladesh','Poland','Nigeria','Peru','Hungary','United States','Greenland','Puerto Rico','Aruba','Faroe Islands','Gibraltar','Jersey','Åland Islands','Isle of Man'],
+  medium: ['Colombia','Chile','Côte d’Ivoire','Vietnam','Sweden','Switzerland','Estonia','Romania','Somalia','Thailand','Argentina','Ghana','Denmark','Czechia','Laos','Vanuatu','Kosovo','Cook Islands','Taiwan','Hong Kong','Niue','Curaçao'],
+  expert: ['Brazil','Finland','Panama','Republic of the Congo','Cuba','Kuwait','United Arab Emirates','Jamaica','Türkiye','Greece','Norway','Iceland','Philippines','Guam','American Samoa','Bermuda','Cayman Islands','Macau','Western Sahara'],
+  historical: ['Republic of Texas','Russian Empire','Papal States','Kingdom of Hejaz','Burma','Kingdom of Libya','Tanganyika','Upper Volta','Soviet Union','Yugoslavia','Czechoslovakia','East Germany','Ottoman Empire','Austria-Hungary','Kingdom of Hawaii','Qing Dynasty']
 };
 const MODE_LIST = Object.fromEntries(Object.entries(MODE_FLAGS).map(([m, names]) => [m, names.map(n => BY_NAME[n])]));
-const MODE_ICONS = {easy:[['barH','red'],['circle','red'],['barV','blue']], medium:[['star','yellow'],['barV','white'],['tri','blue']], expert:[['quad','yellow'],['star','white'],['tri','red']]};
+const MODE_ICONS = {easy:[['barH','red'],['circle','red'],['barV','blue']], medium:[['star','yellow'],['barV','white'],['tri','blue']], expert:[['quad','yellow'],['star','white'],['tri','red']], historical:[['barH','red'],['star','yellow'],['barV','blue']]};
 /* Flag facts shown after a correct guess: when = adopted/used, meaning = what it stands for, fact = fun fact */
 const FACTS = {
   'France': ['Adopted in 1794', 'Blue and red are the old colors of Paris, and white was the color of the king. Together they stood for the French Revolution.', 'Navy flags were once made with stripes of different widths so they looked equal when flapping far away at sea.'],
@@ -453,6 +504,25 @@ const save = {coins: CONFIG.startCoins, sound: true, lastMode: 'easy', progress:
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 for (const m in MODE_LIST) save.progress[m] = save.progress[m] || {unlocked: 1, best: {}};
+if (!save.modeMigration2026) {
+  // Move progress from the previous Expert list into the new Expert and Historical Flags modes by flag name.
+  const oldExpertOrder = ['Brazil','Republic of Texas','Finland','Panama','Russian Empire','Republic of the Congo','Cuba','Papal States','Kuwait','United Arab Emirates','Upper Volta','Jamaica','Türkiye','Kingdom of Hejaz','Greece','Tanganyika','Norway','Kingdom of Libya','Iceland','Burma','Philippines'];
+  const historicalNames = new Set(MODE_FLAGS.historical);
+  const oldExpert = save.progress.expert || {unlocked:1,best:{}};
+  for (const [oldLevel, stars] of Object.entries(oldExpert.best || {})) {
+    const name = oldExpertOrder[Number(oldLevel) - 1];
+    if (!name) continue;
+    const targetMode = historicalNames.has(name) ? 'historical' : 'expert';
+    const newLevel = MODE_FLAGS[targetMode].indexOf(name) + 1;
+    if (newLevel > 0) {
+      const target = save.progress[targetMode];
+      target.best[newLevel] = Math.max(target.best[newLevel] || 0, stars);
+      target.unlocked = Math.max(target.unlocked, Math.min(MODE_LIST[targetMode].length, newLevel + 1));
+    }
+  }
+  save.modeMigration2026 = true;
+  persist();
+}
 if (!MODE_LIST[save.lastMode]) save.lastMode = 'easy';
 if (save.best) {   // Step 1 save: levels were numbered over FLAGS; move each win into its mode by flag name
   for (const [n, st] of Object.entries(save.best)) {
@@ -495,12 +565,27 @@ function confetti(){
   document.body.append(box); setTimeout(() => box.remove(), 2000);
 }
 
+const ACHIEVEMENTS = [
+  {id:'easy-does-it', name:'Easy Does It', requirement:'Complete your first Easy level', unlocked:()=>Object.keys(save.progress.easy.best).length >= 1},
+  {id:'easy-peasy', name:'Easy Peasy', requirement:'Complete all Easy levels', unlocked:()=>Object.keys(save.progress.easy.best).length >= MODE_LIST.easy.length},
+  {id:'another-step-up', name:'Another Step Up', requirement:'Complete your first Medium level', unlocked:()=>Object.keys(save.progress.medium.best).length >= 1},
+  {id:'not-too-hard', name:'Not Too Hard, Not Too Easy', requirement:'Complete all Medium levels', unlocked:()=>Object.keys(save.progress.medium.best).length >= MODE_LIST.medium.length},
+  {id:'fun-begins', name:'This Is Where the Fun Begins', requirement:'Complete your first Expert level', unlocked:()=>Object.keys(save.progress.expert.best).length >= 1},
+  {id:'pretty-good', name:'You Seem Pretty Good with Flags', requirement:'Complete all Expert levels', unlocked:()=>Object.keys(save.progress.expert.best).length >= MODE_LIST.expert.length},
+  {id:'wikipedia', name:"Are You Sure You Didn't Use Wikipedia?", requirement:'Complete every level across all difficulties, including Historical Flags', unlocked:()=>Object.entries(MODE_LIST).every(([m, list])=>Object.keys(save.progress[m].best).length >= list.length)}
+];
+function showAchievements(){
+  const count=ACHIEVEMENTS.filter(a=>a.unlocked()).length;
+  $('#achCount').textContent=`${count} / ${ACHIEVEMENTS.length}`;
+  $('#achievementList').innerHTML=ACHIEVEMENTS.map(a=>{const yes=a.unlocked();return `<div class="ach-card ${yes?'':'locked'}"><div class="ach-copy"><span class="ach-name">${esc(a.name)}</span><span class="ach-desc">${esc(a.requirement)}</span></div><span class="ach-status">${yes?'UNLOCKED':'LOCKED'}</span></div>`}).join('');
+  show('achievements');
+}
 function renderTitle(){
   const demo = FLAGS.find(f => f.name === 'Panama');
   $('#demo').innerHTML = boardSVG(demo, demo.regions.map(() => true), -1);
   const won = Object.values(save.progress).reduce((a, p) => a + Object.keys(p.best).length, 0);
   const total = Object.values(MODE_LIST).reduce((a, l) => a + l.length, 0);
-  $('#tProgress').textContent = won ? `${won} of ${total} flags crafted · ${save.coins} coins` : `${total} flags to craft in 3 modes`;
+  $('#tProgress').textContent = won ? `${won} of ${total} flags crafted · ${save.coins} coins` : `${total} flags to craft in 4 modes`;
   show('title');
 }
 function showModes(){
@@ -527,7 +612,7 @@ function showLevels(m = save.lastMode){
 let L = null;
 const keyOf = i => L.regs[i].k + '|' + L.regs[i].c;
 const tileFor = i => L.tiles.find(t => t.key === keyOf(i));
-const stars = () => Math.max(1, 3 - Math.floor(L.mistakes / L.cfg.dropsPerStar) - L.wrongGuess * CONFIG.wrongGuessStarLoss);
+const stars = () => Math.max(L.m === 'expert' ? 0 : 1, 3 - Math.floor(L.mistakes / L.cfg.dropsPerStar) - L.wrongGuess * CONFIG.wrongGuessStarLoss);
 
 function startLevel(m, n){
   const cfg = CONFIG.modes[m], list = MODE_LIST[m], f = list[n - 1], rnd = rng(n * 7919 + m.length * 104729 + 13);
@@ -568,6 +653,7 @@ function renderHUD(){
   $('#undoBtn').disabled = L.done || !L.undo.length;
   $('#redoBtn').disabled = L.done || !L.redo.length;
   $('#hintBtn').disabled = L.done;
+  $('#skipBtn').disabled = L.done || (L.m === 'expert' && stars() === 0);
   $('#hintCost').textContent = CONFIG.hintCost;
   $('#soundBtn').classList.toggle('off', !save.sound);
 }
@@ -691,7 +777,7 @@ $('#hintBtn').onclick = () => {
   place(open[Math.floor(Math.random() * open.length)]);
 };
 $('#skipBtn').onclick = () => { SFX.click(); openModal(`<h2>Skip this flag?</h2><p class="sub">You won't earn stars or coins for it.</p><div class="mrow"><button class="btn ghost" data-act="close">Keep playing</button><button class="btn go" data-act="skip">Skip</button></div>`); };
-$('#helpBtn').onclick = () => { SFX.click(); openModal(`<h2>How to play</h2><ol class="how"><li>Drag a piece from the tray onto the flag, or tap a piece and then tap its spot.</li><li>Right color and shape: it snaps in. Wrong: it bounces back (3 bounces cost a star).</li><li>Fewer pieces start on the board each level. In Expert the flag starts blank, with decoy pieces and historical flags!</li><li>Finish the flag, then <b>guess the country</b>.</li></ol><div class="mrow"><button class="btn go" data-act="close">Got it</button></div>`); };
+$('#helpBtn').onclick = () => { SFX.click(); openModal(`<h2>How to play</h2><ol class="how"><li>Drag a piece from the tray onto the flag, or tap a piece and then tap its spot.</li><li>Right color and shape: it snaps in. Wrong: it bounces back (3 bounces cost a star).</li><li>Fewer pieces start on the board each level. In Expert and Historical Flags the flag starts blank, with decoy pieces!</li><li>Finish the flag, then <b>guess the country</b>.</li></ol><div class="mrow"><button class="btn go" data-act="close">Got it</button></div>`); };
 $('#soundBtn').onclick = () => { save.sound = !save.sound; persist(); renderHUD(); SFX.click(); };
 $('#lvlBtn').onclick = () => { SFX.click(); showLevels(L.m); };
 $('#guessBtn').onclick = () => { if (L.done) openGuess(); };
@@ -700,6 +786,8 @@ $('#modesBack').onclick = () => { SFX.click(); renderTitle(); };
 $('#modeCards').addEventListener('click', e => { const b = e.target.closest('.mode'); if (!b) return; SFX.click(); const m = b.dataset.m; startLevel(m, Math.min(save.progress[m].unlocked, MODE_LIST[m].length)); });
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) { SFX.click(); showLevels(b.dataset.m); } });
 $('#levelsBtn').onclick = () => { SFX.click(); showLevels(); };
+$('#achievementsBtn').onclick = () => { SFX.click(); showAchievements(); };
+$('#achBack').onclick = () => { SFX.click(); renderTitle(); };
 $('#backBtn').onclick = () => { SFX.click(); renderTitle(); };
 $('#grid').addEventListener('click', e => { const b = e.target.closest('.lv'); if (b && !b.disabled) { SFX.click(); startLevel(save.lastMode, +b.dataset.n); } });
 
@@ -714,6 +802,13 @@ function openGuess(){
 }
 function finishLevel(){
   const st = stars(), gain = st * CONFIG.coinsPerStar, last = L.n >= L.list.length, p = save.progress[L.m];
+  // Expert levels with no stars must be replayed. The player can still finish the
+  // flag and answer the quiz; only the result screen requires a retry.
+  if (L.m === 'expert' && st === 0) {
+    renderHUD();
+    openModal(`<p class="sub">No stars remaining</p><h2>Try this flag again!</h2>${L.f.years ? `<p class="sub">Historical flag · ${esc(L.f.years)}</p>` : ''}<div class="gflag small">${flat(L.f)}</div><div class="stars big">${starsHTML(0)}</div><p class="sub">You can keep playing after losing your stars, but you need at least 1 star to complete an Expert level and move on. No coins were awarded.</p><div class="mrow"><button class="btn go" data-act="retry">Try Again</button></div>`);
+    return;
+  }
   save.coins += gain;
   p.best[L.n] = Math.max(p.best[L.n] || 0, st);
   p.unlocked = Math.max(p.unlocked, Math.min(L.list.length, L.n + 1));
@@ -725,7 +820,8 @@ const ACT = {
   levels: () => showLevels(L.m),
   modes: showModes,
   next: () => startLevel(L.m, L.n + 1),
-  skip: () => { const p = save.progress[L.m]; p.unlocked = Math.max(p.unlocked, Math.min(L.list.length, L.n + 1)); persist(); if (L.n < L.list.length) startLevel(L.m, L.n + 1); else showLevels(L.m); },
+  retry: () => startLevel(L.m, L.n),
+  skip: () => { if (L.m === 'expert' && stars() === 0) { toast('You must retry this Expert level'); return; } const p = save.progress[L.m]; p.unlocked = Math.max(p.unlocked, Math.min(L.list.length, L.n + 1)); persist(); if (L.n < L.list.length) startLevel(L.m, L.n + 1); else showLevels(L.m); },
   guess: b => {
     if (b.disabled || $('#card .opt.yes')) return;
     if (b.dataset.n === L.f.name) {
